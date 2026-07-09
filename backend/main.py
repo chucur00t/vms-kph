@@ -57,6 +57,10 @@ RATE_LIMITS = {
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
+    # Skip rate limiting during tests
+    if os.environ.get("TESTING") == "1":
+        return await call_next(request)
+    
     client_ip = request.client.host if request.client else "unknown"
     path = request.url.path
     
