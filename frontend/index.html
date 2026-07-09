@@ -1,0 +1,701 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TAPAK — Buku Tamu Digital KPH Sintang Timur</title>
+<meta name="theme-color" content="#1B5E20">
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" href="/qr-code.png">
+<link rel="apple-touch-icon" href="/icon-192.png">
+<link rel="apple-touch-icon" sizes="512x512" href="/icon-512.png">
+<style>
+  :root {
+    --primary: #1B5E20;
+    --primary-light: #4CAF50;
+    --bg: #f5f5f0;
+    --card: #ffffff;
+    --text: #1a1208;
+    --text-mid: #5d4e37;
+    --text-light: #6b5a45;
+    --border: #8c7b5e;
+    --success: #2E7D32;
+    --danger: #c62828;
+    --radius: 14px;
+    --shadow: 0 2px 12px rgba(0,0,0,0.07);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 16px;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* ── Container ── */
+  .container {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  /* ── Header ── */
+  .header {
+    text-align: center;
+    padding: 20px 0 16px;
+  }
+  .header .logo {
+    width: 64px;
+    height: 64px;
+    background: var(--primary);
+    border-radius: 18px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    margin-bottom: 8px;
+    box-shadow: 0 4px 12px rgba(27,94,32,0.3);
+  }
+  .header h1 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--primary);
+    letter-spacing: -0.3px;
+  }
+  .header p {
+    font-size: 0.78rem;
+    color: var(--text-light);
+    margin-top: 2px;
+  }
+
+  /* ── Card ── */
+  .card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px 18px;
+    box-shadow: var(--shadow);
+    margin-bottom: 14px;
+  }
+
+  /* ── Form ── */
+  .form-group {
+    margin-bottom: 14px;
+  }
+  .form-group label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--text-mid);
+    margin-bottom: 4px;
+  }
+  .form-group label .req {
+    color: var(--danger);
+  }
+  .form-group input,
+  .form-group select,
+  .form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1.5px solid var(--border);
+    border-radius: 10px;
+    font-size: 0.95rem;
+    font-family: inherit;
+    color: var(--text);
+    background: #fafaf7;
+    transition: border 0.2s, box-shadow 0.2s;
+    -webkit-appearance: none;
+  }
+  .form-group input:focus,
+  .form-group select:focus,
+  .form-group textarea:focus {
+    outline: none;
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+    background: #fff;
+  }
+  .form-group textarea {
+    min-height: 80px;
+    resize: vertical;
+  }
+
+  /* ── Row ── */
+  .form-row {
+    display: flex;
+    gap: 10px;
+  }
+  .form-row .form-group {
+    flex: 1;
+  }
+
+  /* ── Info badges ── */
+  .info-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 14px;
+  }
+  .info-badge {
+    flex: 1;
+    background: #e8f5e9;
+    border-radius: 10px;
+    padding: 10px 8px;
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--primary);
+  }
+  .info-badge .val {
+    display: block;
+    font-size: 1.05rem;
+    font-weight: 700;
+    margin-top: 2px;
+  }
+
+  /* ── Button ── */
+  .btn-submit {
+    width: 100%;
+    padding: 14px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+    letter-spacing: 0.2px;
+  }
+  .btn-submit:active {
+    background: #14521a;
+    transform: scale(0.98);
+  }
+  .btn-submit:disabled {
+    background: #c8e6c9;
+    color: #2e5e32;
+    cursor: not-allowed;
+  }
+
+  /* ── Footer ── */
+  .footer {
+    text-align: center;
+    font-size: 0.78rem;
+    color: var(--text-light);
+    padding: 10px 0 20px;
+  }
+
+  /* ── Success Banner ── */
+  .success-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.5);
+    z-index: 100;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+  }
+  .success-overlay.show {
+    display: flex;
+  }
+  .success-card {
+    background: #fff;
+    border-radius: 20px;
+    padding: 32px 24px;
+    text-align: center;
+    max-width: 340px;
+    width: 100%;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+  }
+  .success-card .icon {
+    font-size: 56px;
+    margin-bottom: 12px;
+  }
+  .success-card h2 {
+    font-size: 1.2rem;
+    color: var(--success);
+    margin-bottom: 6px;
+  }
+  .success-card p {
+    font-size: 0.85rem;
+    color: var(--text-mid);
+    margin-bottom: 16px;
+  }
+  .success-card .btn-close {
+    padding: 10px 28px;
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    border-radius: 10px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  /* ── QR Floating Button ── */
+  .qr-float {
+    position: fixed;
+    bottom: 20px;
+    right: 20px;
+    width: 50px;
+    height: 50px;
+    background: var(--primary);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+    z-index: 50;
+    cursor: pointer;
+    font-size: 22px;
+    transition: transform 0.2s;
+  }
+  .qr-float:active {
+    transform: scale(0.9);
+  }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    display: inline-block;
+    width: 18px; height: 18px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.6s linear infinite;
+    vertical-align: middle;
+    margin-left: 6px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Toast ── */
+  .toast {
+    position: fixed;
+    bottom: 80px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #333;
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 20px;
+    font-size: 0.82rem;
+    z-index: 200;
+    animation: fadeUp 0.3s ease;
+    white-space: nowrap;
+  }
+  .toast.error { background: var(--danger); }
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+    to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+
+  /* ────────────────────────────────
+     TABLET (≥600px)
+     ──────────────────────────────── */
+  @media (min-width: 600px) {
+    .container {
+      max-width: 560px;
+    }
+    .header {
+      padding: 24px 0 18px;
+    }
+    .header .logo {
+      width: 72px;
+      height: 72px;
+      font-size: 36px;
+    }
+    .header h1 {
+      font-size: 1.4rem;
+    }
+    .card {
+      padding: 24px 22px;
+    }
+    .info-badge {
+      font-size: 0.82rem;
+    }
+    .info-badge .val {
+      font-size: 1.15rem;
+    }
+  }
+
+  /* ────────────────────────────────
+     TABLET LANDSCAPE / DESKTOP (≥900px)
+     ──────────────────────────────── */
+  @media (min-width: 900px) {
+    body {
+      padding: 24px 20px;
+    }
+    .container {
+      max-width: 880px;
+    }
+
+    /* Two-column grid */
+    .container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      grid-template-rows: auto auto auto auto;
+      gap: 18px;
+      align-items: start;
+    }
+
+    /* Header spans full width */
+    .header {
+      grid-column: 1 / -1;
+      padding: 28px 0 10px;
+    }
+    .header .logo {
+      width: 80px;
+      height: 80px;
+      font-size: 40px;
+      border-radius: 22px;
+      margin-bottom: 10px;
+    }
+    .header h1 {
+      font-size: 1.5rem;
+    }
+    .header p {
+      font-size: 0.82rem;
+    }
+
+    /* Info badges — 4 kolom, full width */
+    .info-row {
+      grid-column: 1 / -1;
+      gap: 12px;
+    }
+    .info-badge {
+      font-size: 0.85rem;
+      padding: 14px 10px;
+    }
+    .info-badge .val {
+      font-size: 1.25rem;
+    }
+
+    /* Form card — left column, row 3-4 */
+    #form-card {
+      grid-column: 1;
+      grid-row: 3 / 5;
+      margin-bottom: 0;
+    }
+
+    /* Checkout card — right column, row 3 */
+    #checkout-card {
+      grid-column: 2;
+      grid-row: 3;
+      margin-bottom: 0;
+    }
+
+    /* Footer — full width */
+    .footer {
+      grid-column: 1 / -1;
+      padding: 12px 0 24px;
+      font-size: 0.82rem;
+    }
+
+    /* Form 2-column untuk nama & institusi */
+    #visitor-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 14px;
+    }
+    #visitor-form .form-group:has(#nama),
+    #visitor-form .form-group:has(#institusi) {
+      /* sudah di kolom 1 & 2 otomatis */
+    }
+    /* Field full-width */
+    #visitor-form .form-group:has(#kategori),
+    #visitor-form .form-group:has(#tujuan),
+    #visitor-form .form-group:has(#no_hp),
+    #visitor-form .form-row,
+    #visitor-form .btn-submit {
+      grid-column: 1 / -1;
+    }
+
+    .btn-submit {
+      font-size: 1.05rem;
+      padding: 15px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <!-- Header -->
+  <div class="header">
+    <div class="logo">🏛️</div>
+    <h1>TAPAK</h1>
+    <p>Trace & Presence at KPH · Buku Tamu Digital</p>
+  </div>
+
+  <!-- Info Badges -->
+  <div class="info-row">
+    <div class="info-badge">
+      📅 Hari Ini
+      <span class="val" id="today-count">...</span>
+    </div>
+    <div class="info-badge">
+      📋 Total
+      <span class="val" id="all-count">...</span>
+    </div>
+  </div>
+
+  <!-- Visitor Form Card -->
+  <div class="card" id="form-card">
+    <form id="visitor-form" autocomplete="off">
+      <div class="form-group">
+        <label>Nama Lengkap <span class="req">*</span></label>
+        <input type="text" id="nama" placeholder="Masukkan nama Anda" required autofocus>
+      </div>
+
+      <div class="form-group">
+        <label>Institusi / Instansi <span class="req">*</span></label>
+        <input type="text" id="institusi" placeholder="Asal instansi/perusahaan" required>
+      </div>
+
+      <div class="form-group">
+        <label>Kategori Kunjungan <span class="req">*</span></label>
+        <select id="kategori" required>
+          <option value="">-- Memuat kategori...</option>
+        </select>
+      </div>
+
+      <div class="form-group">
+        <label>Tujuan Kunjungan <span class="req">*</span></label>
+        <textarea id="tujuan" placeholder="Tulis detail tujuan kunjungan Anda..." required></textarea>
+      </div>
+
+      <div class="form-group">
+        <label>Nomor HP / WA</label>
+        <input type="tel" id="no_hp" placeholder="08xxxxxxxxxx" pattern="[0-9+\- ]*">
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label>Tanggal</label>
+          <input type="date" id="tanggal">
+        </div>
+        <div class="form-group">
+          <label>Jam Masuk</label>
+          <input type="time" id="jam_masuk">
+        </div>
+      </div>
+
+      <button type="submit" class="btn-submit" id="btn-submit">
+        📝 Catat Kunjungan
+      </button>
+    </form>
+  </div>
+
+  <!-- Check-out Section -->
+  <div class="card" id="checkout-card">
+    <h3 style="margin-bottom:10px;font-size:0.95rem;color:var(--primary)">🚪 Check-out / Pulang</h3>
+    <p style="font-size:0.75rem;color:var(--text-light);margin-bottom:10px">Sudah selesai? Cari nama Anda dan klik "Saya Pulang"</p>
+    <input type="text" id="checkout-search" placeholder="🔍 Ketik nama Anda..." style="width:100%;padding:12px 14px;border:1.5px solid var(--border);border-radius:10px;font-size:0.9rem;margin-bottom:10px" oninput="searchCheckout()">
+    <div id="checkout-list" style="max-height:200px;overflow-y:auto"></div>
+  </div>
+
+  <div class="footer">
+    © 2026 UPT KPH Wilayah Sintang Timur · DLHK Kalbar
+  </div>
+</div>
+
+<!-- Success Overlay -->
+<div class="success-overlay" id="success-overlay">
+  <div class="success-card">
+    <div class="icon">✅</div>
+    <h2>Terima Kasih!</h2>
+    <p id="success-msg">Data kunjungan Anda telah tercatat.<br>Silakan masuk — petugas akan membantu Anda.</p>
+    <button class="btn-close" onclick="closeSuccess()">Tutup</button>
+  </div>
+</div>
+
+<!-- QR Float Button (admin link) -->
+<a href="/admin.html" class="qr-float" title="Admin Panel">⚙️</a>
+
+<script>
+// ── Set today's date & time ──
+const now = new Date();
+const todayStr = now.toISOString().split('T')[0];
+const timeStr = now.toTimeString().slice(0,5);
+
+document.getElementById('tanggal').value = todayStr;
+document.getElementById('jam_masuk').value = timeStr;
+
+// ── Load kategori dari API ──
+async function loadCategories() {
+  try {
+    const res = await fetch('/api/categories');
+    const d = await res.json();
+    const sel = document.getElementById('kategori');
+    sel.innerHTML = '<option value="">-- Pilih kategori --</option>';
+    d.data.forEach(c => {
+      sel.innerHTML += `<option value="${c.nama}">${c.nama}</option>`;
+    });
+  } catch(e) {
+    document.getElementById('kategori').innerHTML = '<option value="">-- Gagal memuat --</option>';
+  }
+}
+loadCategories();
+
+// ── Load today & all count ──
+async function loadCounts() {
+  try {
+    const todayRes = await fetch('/api/visitor/today');
+    const todayData = await todayRes.json();
+    document.getElementById('today-count').textContent = todayData.total;
+  } catch(e) { /* ignore */ }
+
+  try {
+    // Gunakan endpoint publik — tanpa token
+    const allRes = await fetch('/api/visitor/total');
+    const allData = await allRes.json();
+    document.getElementById('all-count').textContent = allData.total;
+  } catch(e) {
+    document.getElementById('all-count').textContent = '-';
+  }
+}
+loadCounts();
+
+// ── Form Submit ──
+document.getElementById('visitor-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const btn = document.getElementById('btn-submit');
+
+  const nama = document.getElementById('nama').value.trim();
+  const institusi = document.getElementById('institusi').value.trim();
+  const tujuan = document.getElementById('tujuan').value.trim();
+  const kategori = document.getElementById('kategori').value;
+
+  if (!nama || !institusi || !tujuan || !kategori) {
+    showToast('Mohon isi Nama, Institusi, Kategori, dan Tujuan', 'error');
+    return;
+  }
+
+  btn.disabled = true;
+  btn.innerHTML = 'Mengirim...<span class="spinner"></span>';
+
+  try {
+    const res = await fetch('/api/visitor', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        nama,
+        institusi,
+        tujuan,
+        kategori,
+        no_hp: document.getElementById('no_hp').value.trim(),
+        tanggal: document.getElementById('tanggal').value,
+        jam_masuk: document.getElementById('jam_masuk').value
+      })
+    });
+
+    if (res.ok) {
+      const result = await res.json();
+      // Tampilkan pesan dari server (termasuk info duplikasi)
+      const msgEl = document.getElementById('success-msg');
+      if (msgEl && result.message) {
+        msgEl.innerHTML = result.message.replace(/\n/g, '<br>');
+      }
+      document.getElementById('success-overlay').classList.add('show');
+      document.getElementById('visitor-form').reset();
+      document.getElementById('tanggal').value = todayStr;
+      document.getElementById('jam_masuk').value = timeStr;
+      loadCounts(); // refresh counts
+    } else {
+      const err = await res.json();
+      showToast(err.detail || 'Gagal menyimpan data', 'error');
+    }
+  } catch(err) {
+    showToast('Gagal terhubung ke server', 'error');
+  }
+
+  btn.disabled = false;
+  btn.innerHTML = '📝 Catat Kunjungan';
+});
+
+function closeSuccess() {
+  document.getElementById('success-overlay').classList.remove('show');
+}
+
+// ── Toast ──
+function showToast(msg, type) {
+  const existing = document.querySelector('.toast');
+  if (existing) existing.remove();
+
+  const t = document.createElement('div');
+  t.className = 'toast ' + (type || '');
+  t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ── Check-out ──
+let _activeVisitors = [];
+
+async function loadActiveVisitors() {
+  try {
+    const res = await fetch('/api/visitor/active');
+    const d = await res.json();
+    _activeVisitors = d.data;
+    searchCheckout();
+  } catch(e) { /* ignore */ }
+}
+
+function searchCheckout() {
+  const q = (document.getElementById('checkout-search')?.value || '').toLowerCase();
+  const list = document.getElementById('checkout-list');
+  if (!list) return;
+
+  const filtered = q
+    ? _activeVisitors.filter(v => v.nama.toLowerCase().includes(q) || v.institusi.toLowerCase().includes(q))
+    : _activeVisitors;
+
+  if (filtered.length === 0) {
+    list.innerHTML = q
+      ? '<p style="text-align:center;color:var(--text-light);font-size:0.8rem;padding:12px">Tidak ada tamu dengan nama tersebut</p>'
+      : '<p style="text-align:center;color:var(--text-light);font-size:0.8rem;padding:12px">Semua tamu sudah check-out ✅</p>';
+    return;
+  }
+
+  list.innerHTML = filtered.map(v => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid var(--border)">
+      <div>
+        <strong>${esc(v.nama)}</strong>
+        <div style="font-size:0.75rem;color:var(--text-light)">${esc(v.institusi)} · ${v.tanggal?.slice(5) || ''} · Masuk ${v.jam_masuk}</div>
+      </div>
+      <button onclick="doCheckout(${v.id},'${esc(v.nama)}')" style="padding:10px 16px;background:#c62828;color:#fff;border:none;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;white-space:nowrap;min-height:44px">Saya Pulang</button>
+    </div>
+  `).join('');
+}
+
+async function doCheckout(id, nama) {
+  if (!confirm(`Check-out: ${nama}?`)) return;
+  try {
+    const res = await fetch(`/api/visitor/${id}/checkout`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ nama })
+    });
+    const d = await res.json();
+    if (res.ok) {
+      showToast(`✅ ${d.message}`, 'ok');
+      loadActiveVisitors();
+      loadCounts();
+    } else {
+      showToast(d.detail || 'Gagal check-out', 'error');
+    }
+  } catch(e) {
+    showToast('Gagal terhubung', 'error');
+  }
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s||''; return d.innerHTML; }
+
+// Load active visitors on page load
+loadActiveVisitors();
+</script>
+
+</body>
+</html>
