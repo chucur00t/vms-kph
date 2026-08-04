@@ -152,6 +152,42 @@ def test_admin_category_delete_in_use(client, admin_headers):
 
 
 # ═══════════════════════════════════════════════
+# Auth (session token)
+# ═══════════════════════════════════════════════
+def test_admin_login_wrong_pin(client):
+    resp = client.post("/api/admin/login", json={"pin": "000000"})
+    assert resp.status_code == 401
+
+
+def test_admin_login_success(client):
+    resp = client.post("/api/admin/login", json={"pin": "test123"})
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["token"]
+    assert body["expires_in"] == 12 * 3600
+
+
+def test_admin_pin_not_accepted_as_token(client):
+    """Regresi: PIN statis TIDAK boleh diterima sebagai x-token."""
+    resp = client.get("/api/admin/stats", headers={"x-token": "test123"})
+    assert resp.status_code == 401
+
+
+def test_admin_token_works(client, admin_headers):
+    resp = client.get("/api/admin/stats", headers=admin_headers)
+    assert resp.status_code == 200
+
+
+def test_admin_logout_invalidates_token(client):
+    resp = client.post("/api/admin/login", json={"pin": "test123"})
+    token = resp.json()["token"]
+    headers = {"x-token": token}
+    assert client.get("/api/admin/stats", headers=headers).status_code == 200
+    assert client.post("/api/admin/logout", headers=headers).status_code == 200
+    assert client.get("/api/admin/stats", headers=headers).status_code == 401
+
+
+# ═══════════════════════════════════════════════
 # Export
 # ═══════════════════════════════════════════════
 def test_admin_export_csv(client, admin_headers):
@@ -163,6 +199,23 @@ def test_admin_export_csv(client, admin_headers):
     assert "Nama" in header
     assert "Institusi" in header
     assert "Kategori" in header
+
+
+def test_admin_export_csv_formula_sanitize(client, admin_headers):
+    """Nama/field yang diawali = + - @ harus di-prefix ' (cegah CSV injection)."""
+    client.post("/api/visitor", json={
+        "nama": "=HYPERLINK(\"http://evil.example\")",
+        "institusi": "@cmd",
+        "tujuan": "+SUM(1,1)",
+        "kategori": "Koordinasi",
+        "no_hp": "081234567890",
+    })
+    resp = client.get("/api/admin/export", headers=admin_headers)
+    assert resp.status_code == 200
+    text = resp.text
+    assert "'=HYPERLINK" in text
+    assert "'@cmd" in text
+    assert "'+SUM" in text
 
 
 # ═══════════════════════════════════════════════

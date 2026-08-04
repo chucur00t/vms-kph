@@ -274,6 +274,16 @@
   .wa-modal-box .char-counter { text-align: right; font-size: 0.7rem; color: var(--text-light); margin-top: 2px; }
   .wa-modal-box .char-counter.over { color: #c62828; }
 
+  /* ── Rate Limit Toast (429) — audit 2026-08-04 ── */
+  #rate-toast {
+    position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%) translateY(20px);
+    background: #b71c1c; color: #fff; padding: 10px 18px; border-radius: 10px;
+    font-size: 0.8rem; font-weight: 600; z-index: 2000; box-shadow: 0 6px 20px rgba(0,0,0,0.25);
+    opacity: 0; pointer-events: none; transition: all 0.3s ease;
+    max-width: 90vw; text-align: center; line-height: 1.4;
+  }
+  #rate-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
   /* ────────────────────────────────
      TABLET (≥640px)
      ──────────────────────────────── */
@@ -360,7 +370,7 @@
     }
   }
 </style>
-<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="/vendor/chart.umd.min.js"></script>
 </head>
 <body>
 
@@ -381,7 +391,7 @@
   <div class="container">
     <div class="header">
       <h1>📊 TAPAK Dashboard</h1>
-      <button class="btn-logout" onclick="logout()">Keluar</button>
+      <button class="btn-logout" data-action="logout">Keluar</button>
     </div>
 
     <!-- Stats -->
@@ -411,9 +421,9 @@
     <!-- Chart -->
     <div style="background:var(--card);border-radius:var(--radius);padding:14px 10px;box-shadow:var(--shadow);margin-bottom:14px">
       <div style="display:flex;gap:6px;margin-bottom:10px">
-        <button onclick="loadChart('daily')" class="cht-btn active" id="cht-daily">Hari Ini</button>
-        <button onclick="loadChart('weekly')" class="cht-btn" id="cht-weekly">Minggu</button>
-        <button onclick="loadChart('monthly')" class="cht-btn" id="cht-monthly">Bulan</button>
+        <button data-action="loadChart" data-period="daily" class="cht-btn active" id="cht-daily">Hari Ini</button>
+        <button data-action="loadChart" data-period="weekly" class="cht-btn" id="cht-weekly">Minggu</button>
+        <button data-action="loadChart" data-period="monthly" class="cht-btn" id="cht-monthly">Bulan</button>
       </div>
       <div style="position:relative;height:220px">
         <canvas id="visitor-chart"></canvas>
@@ -425,24 +435,24 @@
     <div style="background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);margin-bottom:14px">
       <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
         <h3 style="font-size:0.9rem;color:var(--primary)">📂 Kategori Kunjungan</h3>
-        <button onclick="showAddCat()" style="padding:6px 14px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer">+ Tambah</button>
+        <button data-action="showAddCat" style="padding:6px 14px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:0.78rem;font-weight:600;cursor:pointer">+ Tambah</button>
       </div>
       <div id="cat-list" style="display:flex;flex-wrap:wrap;gap:6px"></div>
       <!-- Add/Edit inline form -->
       <div id="cat-form" style="display:none;margin-top:10px;padding:10px;background:#fafaf7;border-radius:10px">
         <input type="text" id="cat-input" placeholder="Nama kategori..." style="padding:8px 10px;border:1.5px solid var(--border);border-radius:8px;font-size:0.85rem;flex:1;min-width:160px">
         <input type="hidden" id="cat-edit-id">
-        <button onclick="saveCat()" style="padding:8px 16px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;margin-left:6px">Simpan</button>
-        <button onclick="hideCatForm()" style="padding:8px 12px;background:none;border:1.5px solid var(--border);border-radius:8px;font-size:0.8rem;cursor:pointer;color:var(--text-mid);margin-left:4px">Batal</button>
+        <button data-action="saveCat" style="padding:8px 16px;background:var(--primary);color:#fff;border:none;border-radius:8px;font-size:0.8rem;font-weight:600;cursor:pointer;margin-left:6px">Simpan</button>
+        <button data-action="hideCatForm" style="padding:8px 12px;background:none;border:1.5px solid var(--border);border-radius:8px;font-size:0.8rem;cursor:pointer;color:var(--text-mid);margin-left:4px">Batal</button>
       </div>
     </div>
 
     <!-- Toolbar -->
     <div class="toolbar">
       <input type="date" id="filter-date">
-      <button onclick="filterByDate()">🔍 Filter</button>
-      <button onclick="clearFilter()">✕ Clear</button>
-      <button onclick="exportCSV()">📥 Export</button>
+      <button data-action="filterByDate">🔍 Filter</button>
+      <button data-action="clearFilter">✕ Clear</button>
+      <button data-action="exportCSV">📥 Export</button>
     </div>
 
     <div class="count-badge" id="count-badge"></div>
@@ -492,8 +502,8 @@
     <label>Jam Masuk</label>
     <input type="time" id="edit-jam">
     <div class="btn-row">
-      <button class="btn-save" id="btn-edit-save" onclick="saveVisitorEdit()">💾 Simpan</button>
-      <button class="btn-cancel" onclick="closeEditModal()">Batal</button>
+      <button class="btn-save" id="btn-edit-save" data-action="saveVisitorEdit">💾 Simpan</button>
+      <button class="btn-cancel" data-action="closeEditModal">Batal</button>
     </div>
   </div>
 </div>
@@ -506,569 +516,19 @@
       Penerima: <strong id="wa-nama"></strong> — <span id="wa-nohp" style="font-size:0.75rem;opacity:0.7"></span>
     </p>
     <label>Pesan</label>
-    <textarea id="wa-message" placeholder="Tulis pesan untuk pengunjung..." oninput="updateWaCounter()"></textarea>
+    <textarea id="wa-message" placeholder="Tulis pesan untuk pengunjung..." data-action="updateWaCounter"></textarea>
     <div class="char-counter"><span id="wa-counter">0</span>/1000</div>
     <div class="btn-row">
-      <button class="btn-save" id="btn-wa-send" onclick="sendWaMessage()" style="background:#25D366">📨 Kirim</button>
-      <button class="btn-cancel" onclick="closeWaModal()">Batal</button>
+      <button class="btn-save" id="btn-wa-send" data-action="sendWaMessage" style="background:#25D366">📨 Kirim</button>
+      <button class="btn-cancel" data-action="closeWaModal">Batal</button>
     </div>
   </div>
 </div>
 
-<script>
-const API = '';
-const TOKEN_KEY = 'vms_admin_token';
+<script src="/admin.js"></script>
 
-// ── Auth ──
-function getToken() {
-  return localStorage.getItem(TOKEN_KEY) || '';
-}
-function setToken(t) {
-  localStorage.setItem(TOKEN_KEY, t);
-}
-
-// Check if already logged in
-(function() {
-  if (getToken()) {
-    showDashboard();
-  }
-})();
-
-document.getElementById('btn-login').addEventListener('click', async () => {
-  const pin = document.getElementById('pin-input').value.trim();
-  if (!pin) return;
-
-  const btn = document.getElementById('btn-login');
-  btn.disabled = true;
-  btn.textContent = 'Memeriksa...';
-
-  // Validate PIN via admin stats endpoint
-  try {
-    const res = await fetch(API + '/api/admin/stats?range=daily', {
-      headers: { 'X-Token': pin }
-    });
-    if (res.ok) {
-      setToken(pin);
-      showDashboard();
-    } else {
-      document.getElementById('login-error').style.display = 'block';
-    }
-  } catch(e) {
-    document.getElementById('login-error').style.display = 'block';
-  }
-
-  btn.disabled = false;
-  btn.textContent = 'Masuk';
-});
-
-// Enter key to login
-document.getElementById('pin-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') document.getElementById('btn-login').click();
-});
-
-function logout() {
-  localStorage.removeItem(TOKEN_KEY);
-  location.reload();
-}
-
-// ── Load Stats ──
-async function loadStats() {
-  const ranges = ['daily', 'weekly', 'monthly'];
-  const ids = ['stat-daily', 'stat-weekly', 'stat-monthly'];
-  const token = getToken();
-
-  for (const r of ranges) {
-    try {
-      const res = await fetch(`${API}/api/admin/stats?range=${r}`, {
-        headers: { 'X-Token': token }
-      });
-      const d = await res.json();
-
-      const card = document.getElementById(ids[ranges.indexOf(r)]);
-      card.querySelector('.number').textContent = d.total;
-
-      if (r === 'daily') {
-        document.getElementById('stat-daily-date').textContent = d.label;
-      } else if (r === 'weekly') {
-        document.getElementById('stat-weekly-range').textContent = d.label;
-      } else if (r === 'monthly') {
-        document.getElementById('stat-monthly-range').textContent = d.label;
-      }
-
-      // Update all-time from first response that has it
-      if (d.all_time !== undefined) {
-        document.getElementById('stat-all').querySelector('.number').textContent = d.all_time;
-      }
-    } catch(e) {
-      console.error('stats error:', r, e);
-    }
-  }
-}
-
-// ── Load Visitors ──
-async function loadVisitors(tanggal) {
-  const tbody = document.getElementById('table-body');
-  const loading = document.getElementById('table-loading');
-  const table = document.getElementById('visitor-table');
-  const empty = document.getElementById('table-empty');
-  const badge = document.getElementById('count-badge');
-  const token = getToken();
-
-  loading.style.display = 'block';
-  table.style.display = 'none';
-  empty.style.display = 'none';
-
-  try {
-    let url = `${API}/api/admin/visitors?limit=200`;
-    if (tanggal) url += `&tanggal=${tanggal}`;
-
-    const res = await fetch(url, { headers: { 'X-Token': token } });
-    const d = await res.json();
-
-    loading.style.display = 'none';
-
-    if (!res.ok || !d.data) {
-      loading.textContent = '⚠️ Gagal memuat data';
-      return;
-    }
-
-    if (d.data.length === 0) {
-      empty.style.display = 'block';
-      badge.textContent = '';
-    } else {
-      table.style.display = 'table';
-      badge.textContent = `Menampilkan ${d.data.length} dari ${d.total} data`;
-
-      tbody.innerHTML = d.data.map((v, i) => `
-        <tr>
-          <td>${v.id}</td>
-          <td><strong>${esc(v.nama)}</strong></td>
-          <td>${esc(v.institusi)}</td>
-          <td>${esc(v.no_hp)}</td>
-          <td><span class="kat-badge kat-${(v.kategori||'Lainnya').toLowerCase()}">${esc(v.kategori||'Lainnya')}</span></td>
-          <td style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(v.tujuan)}">${esc(v.tujuan)}</td>
-          <td>${v.jam_masuk}</td>
-          <td>${v.jam_keluar || '-'}</td>
-          <td style="font-size:0.7rem;color:var(--text-light)">${(v.created_at || '').slice(0,16)}</td>
-          <td><button onclick="showEditModal(${v.id})" class="edit-btn">✏️ Edit</button><button onclick="openWaModal(${v.id},'${esc(v.nama)}','${esc(v.no_hp)}')" class="wa-btn">💬 WA</button><button onclick="deleteVisitor(${v.id},'${esc(v.nama)}')" style="background:#c62828;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:0.7rem;font-weight:600;cursor:pointer;margin-left:4px">🗑️ Hapus</button></td>
-        </tr>
-      `).join('');
-    }
-  } catch(e) {
-    loading.textContent = '⚠️ Gagal memuat data';
-    console.error(e);
-  }
-}
-
-function filterByDate() {
-  const date = document.getElementById('filter-date').value;
-  if (date) loadVisitors(date);
-}
-function clearFilter() {
-  document.getElementById('filter-date').value = '';
-  loadVisitors();
-}
-
-function exportCSV() {
-  const token = getToken();
-  fetch(`${API}/api/admin/export`, { headers: { 'X-Token': token } })
-      .then(r => r.blob())
-      .then(blob => {
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = 'vms-visitors.csv';
-        a.click();
-        URL.revokeObjectURL(url);
-      });
-}
-
-function esc(s) {
-  if (!s) return '';
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
-}
-
-async function deleteVisitor(id, nama) {
-  if (!confirm(`Hapus permanen kunjungan #${id} — ${nama}?`)) return;
-  try {
-    const res = await fetch(`${API}/api/admin/visitors/${id}`, {
-      method: 'DELETE',
-      headers: { 'X-Token': getToken() }
-    });
-    if (res.ok) {
-      const date = document.getElementById('filter-date').value;
-      loadVisitors(date || undefined);
-      loadStats();
-    } else {
-      const err = await res.json();
-      alert(err.detail || 'Gagal menghapus');
-    }
-  } catch(e) { alert('Gagal terhubung'); }
-}
-
-// ── Edit Visitor ──
-let _editCategoriesCache = [];
-
-async function showEditModal(id) {
-  const token = getToken();
-  const overlay = document.getElementById('edit-modal-overlay');
-
-  // Load categories if not cached
-  if (_editCategoriesCache.length === 0) {
-    try {
-      const res = await fetch(`${API}/api/admin/categories`, { headers: { 'X-Token': token } });
-      const d = await res.json();
-      _editCategoriesCache = d.data || [];
-    } catch(e) { console.error('gagal load kategori', e); }
-  }
-
-  // Fetch visitor data
-  try {
-    const res = await fetch(`${API}/api/admin/visitors?limit=1000`, { headers: { 'X-Token': token } });
-    const d = await res.json();
-    const v = (d.data || []).find(r => r.id === id);
-    if (!v) { alert('Data tidak ditemukan'); return; }
-    fillEditForm(v, id);
-  } catch(e) {
-    alert('Gagal memuat data');
-    return;
-  }
-
-  overlay.classList.add('show');
-}
-
-function fillEditForm(v, id) {
-  document.getElementById('edit-id').value = id;
-  document.getElementById('edit-nama').value = v.nama || '';
-  document.getElementById('edit-institusi').value = v.institusi || '';
-  document.getElementById('edit-tujuan').value = v.tujuan || '';
-  document.getElementById('edit-nohp').value = v.no_hp || '';
-  document.getElementById('edit-tanggal').value = v.tanggal || '';
-  document.getElementById('edit-jam').value = v.jam_masuk || '';
-
-  const sel = document.getElementById('edit-kategori');
-  sel.innerHTML = _editCategoriesCache.map(c =>
-    `<option value="${c.nama}" ${c.nama === (v.kategori || '') ? 'selected' : ''}>${c.nama}</option>`
-  ).join('');
-}
-
-function closeEditModal() {
-  document.getElementById('edit-modal-overlay').classList.remove('show');
-}
-
-async function saveVisitorEdit() {
-  const id = document.getElementById('edit-id').value;
-  const btn = document.getElementById('btn-edit-save');
-  const token = getToken();
-
-  const data = {
-    nama: document.getElementById('edit-nama').value.trim(),
-    institusi: document.getElementById('edit-institusi').value.trim(),
-    kategori: document.getElementById('edit-kategori').value,
-    tujuan: document.getElementById('edit-tujuan').value.trim(),
-    no_hp: document.getElementById('edit-nohp').value.trim(),
-    tanggal: document.getElementById('edit-tanggal').value,
-    jam_masuk: document.getElementById('edit-jam').value
-  };
-
-  if (!data.nama || !data.institusi || !data.tujuan) {
-    alert('Nama, Institusi, dan Tujuan wajib diisi');
-    return;
-  }
-
-  btn.disabled = true;
-  btn.textContent = 'Menyimpan...';
-
-  try {
-    const res = await fetch(`${API}/api/admin/visitors/${id}`, {
-      method: 'PUT',
-      headers: { 'Content-Type': 'application/json', 'X-Token': token },
-      body: JSON.stringify(data)
-    });
-
-    if (res.ok) {
-      closeEditModal();
-      const date = document.getElementById('filter-date').value;
-      loadVisitors(date || undefined);
-      loadStats();
-    } else {
-      const err = await res.json();
-      alert(err.detail || 'Gagal menyimpan');
-    }
-  } catch(e) {
-    alert('Gagal terhubung ke server');
-  }
-
-  btn.disabled = false;
-  btn.textContent = '💾 Simpan';
-}
-
-// Close modal on overlay click
-document.getElementById('edit-modal-overlay').addEventListener('click', function(e) {
-  if (e.target === this) closeEditModal();
-});
-
-// ── WA Modal ──
-let _waVisitorId = null;
-
-function openWaModal(id, nama, nohp) {
-  _waVisitorId = id;
-  document.getElementById('wa-nama').textContent = nama;
-  const nohpDisplay = nohp || '(tidak ada nomor)';
-  document.getElementById('wa-nohp').textContent = nohpDisplay;
-
-  const textarea = document.getElementById('wa-message');
-  textarea.value = '';
-  document.getElementById('wa-counter').textContent = '0';
-  document.getElementById('wa-counter').parentElement.classList.remove('over');
-
-  const sendBtn = document.getElementById('btn-wa-send');
-  if (!nohp) {
-    textarea.disabled = true;
-    textarea.placeholder = 'Tamu ini tidak memiliki nomor WhatsApp';
-    sendBtn.disabled = true;
-  } else {
-    textarea.disabled = false;
-    textarea.placeholder = 'Tulis pesan untuk pengunjung...';
-    sendBtn.disabled = false;
-  }
-
-  document.getElementById('wa-modal-overlay').classList.add('show');
-}
-
-function closeWaModal() {
-  document.getElementById('wa-modal-overlay').classList.remove('show');
-  _waVisitorId = null;
-}
-
-function updateWaCounter() {
-  const len = document.getElementById('wa-message').value.length;
-  const counter = document.getElementById('wa-counter');
-  counter.textContent = len;
-  if (len > 1000) {
-    counter.parentElement.classList.add('over');
-    document.getElementById('btn-wa-send').disabled = true;
-  } else if (document.getElementById('wa-nohp').textContent !== '(tidak ada nomor)') {
-    counter.parentElement.classList.remove('over');
-    document.getElementById('btn-wa-send').disabled = false;
-  }
-}
-
-async function sendWaMessage() {
-  const msg = document.getElementById('wa-message').value.trim();
-  if (!msg) { alert('Pesan tidak boleh kosong'); return; }
-  if (msg.length > 1000) { alert('Pesan maksimal 1000 karakter'); return; }
-  if (!_waVisitorId) return;
-
-  const btn = document.getElementById('btn-wa-send');
-  const token = getToken();
-  btn.disabled = true;
-  btn.textContent = 'Mengirim...';
-
-  try {
-    const res = await fetch(`${API}/api/admin/visitors/${_waVisitorId}/wa-send`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Token': token },
-      body: JSON.stringify({ message: msg })
-    });
-
-    const data = await res.json();
-    if (res.ok) {
-      closeWaModal();
-      alert('✅ ' + data.message);
-    } else {
-      alert('❌ ' + (data.detail || 'Gagal mengirim'));
-    }
-  } catch(e) {
-    alert('❌ Gagal terhubung ke server');
-  }
-
-  btn.disabled = false;
-  btn.textContent = '📨 Kirim';
-}
-
-// Close WA modal on overlay click
-document.getElementById('wa-modal-overlay').addEventListener('click', function(e) {
-  if (e.target === this) closeWaModal();
-});
-
-// ── Auto-refresh every 30s ──
-setInterval(() => {
-  if (getToken()) {
-    loadStats();
-    const date = document.getElementById('filter-date').value;
-    loadVisitors(date || undefined);
-  }
-}, 30000);
-
-// ── Chart ──
-let _chartInstance = null;
-
-async function loadChart(range) {
-  const token = getToken();
-  if (!token) return;
-
-  // Update button states
-  document.querySelectorAll('.cht-btn').forEach(b => b.classList.remove('active'));
-  document.getElementById('cht-' + range)?.classList.add('active');
-
-  try {
-    const res = await fetch(`${API}/api/admin/chart?range=${range}`, {
-      headers: { 'X-Token': token }
-    });
-    if (!res.ok) { console.error('chart error:', res.status); return; }
-    const d = await res.json();
-    if (d.labels && d.values) renderChart(d.labels, d.values, range);
-  } catch(e) {
-    console.error('chart error:', e);
-  }
-}
-
-function renderChart(labels, values, range) {
-  const ctx = document.getElementById('visitor-chart')?.getContext('2d');
-  const emptyEl = document.getElementById('chart-empty');
-  if (!ctx) return;
-
-  const hasData = values.some(v => v > 0);
-
-  if (_chartInstance) { _chartInstance.destroy(); _chartInstance = null; }
-
-  if (!hasData) {
-    emptyEl.style.display = 'flex';
-    return;
-  }
-
-  emptyEl.style.display = 'none';
-
-  const colors = {
-    daily: 'rgba(27,94,32,0.7)',
-    weekly: 'rgba(21,101,192,0.7)',
-    monthly: 'rgba(230,81,0,0.7)'
-  };
-
-  _chartInstance = new Chart(ctx, {
-    type: 'bar',
-    data: {
-      labels: labels,
-      datasets: [{
-        data: values,
-        backgroundColor: colors[range] || colors.daily,
-        borderRadius: 6,
-        borderSkipped: false,
-      }]
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: { display: false },
-        tooltip: { callbacks: { label: (c) => `${c.raw} tamu` } }
-      },
-      scales: {
-        y: {
-          beginAtZero: true,
-          ticks: { stepSize: 1, font: { size: 10 } },
-          grid: { color: '#f0ede6' }
-        },
-        x: {
-          ticks: { font: { size: 9 } },
-          grid: { display: false }
-        }
-      }
-    }
-  });
-}
-
-// Load chart on dashboard show
-function showDashboard() {
-  document.getElementById('login-screen').style.display = 'none';
-  document.getElementById('dashboard-screen').style.display = 'block';
-  document.getElementById('filter-date').value = new Date().toISOString().split('T')[0];
-  loadStats();
-  loadVisitors();
-  loadChart('daily');
-  loadCategories();
-}
-
-// ── Categories CRUD ──
-async function loadCategories() {
-  try {
-    const res = await fetch(`${API}/api/admin/categories`, { headers: { 'X-Token': getToken() } });
-    if (!res.ok) { console.error('categories error:', res.status); return; }
-    const d = await res.json();
-    const list = document.getElementById('cat-list');
-    if (!d.data) return;
-    list.innerHTML = d.data.map(c => `
-      <span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#e8f5e9;border-radius:14px;font-size:0.78rem">
-        ${esc(c.nama)}
-        <span onclick="editCat(${c.id},'${esc(c.nama)}')" style="cursor:pointer;font-size:0.7rem;opacity:0.6">✏️</span>
-        <span onclick="delCat(${c.id},'${esc(c.nama)}')" style="cursor:pointer;font-size:0.7rem;opacity:0.6">🗑️</span>
-      </span>
-    `).join('');
-  } catch(e) { console.error(e); }
-}
-
-function showAddCat() {
-  document.getElementById('cat-form').style.display = 'block';
-  document.getElementById('cat-input').value = '';
-  document.getElementById('cat-edit-id').value = '';
-  document.getElementById('cat-input').focus();
-}
-
-function hideCatForm() {
-  document.getElementById('cat-form').style.display = 'none';
-}
-
-function editCat(id, nama) {
-  document.getElementById('cat-form').style.display = 'block';
-  document.getElementById('cat-input').value = nama;
-  document.getElementById('cat-edit-id').value = id;
-  document.getElementById('cat-input').focus();
-}
-
-async function saveCat() {
-  const nama = document.getElementById('cat-input').value.trim();
-  if (!nama) return;
-  const editId = document.getElementById('cat-edit-id').value;
-  const token = getToken();
-  try {
-    const url = editId
-      ? `${API}/api/admin/categories/${editId}`
-      : `${API}/api/admin/categories`;
-    const method = editId ? 'PUT' : 'POST';
-    const res = await fetch(url, {
-      method,
-      headers: { 'Content-Type': 'application/json', 'X-Token': token },
-      body: JSON.stringify({ nama })
-    });
-    if (res.ok) {
-      hideCatForm();
-      loadCategories();
-    } else {
-      const err = await res.json();
-      alert(err.detail || 'Gagal menyimpan');
-    }
-  } catch(e) { alert('Gagal terhubung'); }
-}
-
-async function delCat(id, nama) {
-  if (!confirm(`Hapus kategori "${nama}"?`)) return;
-  try {
-    const res = await fetch(`${API}/api/admin/categories/${id}`, {
-      method: 'DELETE',
-      headers: { 'X-Token': getToken() }
-    });
-    if (res.ok) {
-      loadCategories();
-    } else {
-      const err = await res.json();
-      alert(err.detail || 'Gagal menghapus');
-    }
-  } catch(e) { alert('Gagal terhubung'); }
-}
-</script>
+<!-- Rate limit toast (429) — audit 2026-08-04 -->
+<div id="rate-toast" role="alert" aria-live="polite"></div>
 
 </body>
 </html>

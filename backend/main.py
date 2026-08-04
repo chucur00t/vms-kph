@@ -18,8 +18,10 @@ import urllib.parse
 import threading
 import sqlite3
 import json
+import secrets
 from collections import defaultdict
 import time
+from contextlib import asynccontextmanager
 
 # ── Logging ──────────────────────────────────────────────────
 logging.basicConfig(
@@ -38,13 +40,16 @@ if _env_path.exists():
             key, val = line.split("=", 1)
             os.environ[key.strip()] = val.strip()  # always take latest .env value
 
-app = FastAPI(title="VMS KPH Sintang Timur", version="1.1.0")
-
-
-@app.on_event("startup")
-def startup():
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Lifecycle: init_db saat service naik (pengganti on_event, non-deprecated)."""
     init_db()
     logger.info("VMS started — database ready")
+    yield
+    logger.info("VMS stopped")
+
+
+app = FastAPI(title="VMS KPH Sintang Timur", version="1.1.0", lifespan=lifespan)
 
 # ── Rate Limiter (in-memory sliding window) ──────────────────
 _ratelimit_store: dict[str, list[float]] = defaultdict(list)
@@ -83,7 +88,8 @@ async def rate_limit_middleware(request: Request, call_next):
         from fastapi.responses import JSONResponse
         return JSONResponse(
             status_code=429,
-            content={"detail": f"Rate limit: {max_req} req/{window}s. Coba lagi {remaining}s"}
+            content={"detail": f"Rate limit: {max_req} req/{window}s. Coba lagi {remaining}s"},
+            headers={"Retry-After": str(max(remaining, 1))},
         )
     
     bucket.append(now)
@@ -108,12 +114,33 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-FRONTEND_DIR = os.path.join(os.path.dirname(os.path.dirname(__file__)), "frontend")
 QR_DIR = os.path.join(os.path.dirname(__file__), "qr_output")
 os.makedirs(QR_DIR, exist_ok=True)
 
-# Simple admin token — from env VMS_ADMIN_PIN, default 123456
+# ── Admin auth: PIN hanya untuk login → session token acak ──
+# Hardening 2026-08-02: PIN statis tidak lagi diterima sebagai x-token.
 ADMIN_TOKEN = os.getenv("VMS_ADMIN_PIN", "123456")
+
+SESSION_TTL_SECONDS = 12 * 3600  # 12 jam
+_admin_sessions: dict[str, float] = {}  # token -> expiry timestamp
+
+
+def _issue_session() -> str:
+    token = secrets.token_urlsafe(32)
+    _admin_sessions[token] = time.time() + SESSION_TTL_SECONDS
+    return token
+
+
+def _session_valid(token: str) -> bool:
+    if not token:
+        return False
+    exp = _admin_sessions.get(token)
+    if exp is None:
+        return False
+    if time.time() > exp:
+        _admin_sessions.pop(token, None)
+        return False
+    return True
 
 
 # ── Health ──────────────────────────────────────────────────
@@ -166,15 +193,19 @@ def _telegram_notify(nama, institusi, kategori, tujuan, jam):
                 logger.warning(f"Telegram notify failed after retry: {e}")
 
 
+def _wa_enabled() -> bool:
+    """Gateway WA aktif hanya jika WA_ENABLED != 0 DAN punya API key."""
+    return os.getenv("WA_ENABLED", "1") != "0" and bool(os.getenv("WAHA_API_KEY", "").strip())
+
+
 def _wa_send(no_hp: str, message: str) -> bool:
     """Send WhatsApp message via WAHA Gateway.
     Returns True if sent successfully, False otherwise."""
+    if not _wa_enabled():
+        logger.info("WhatsApp gateway nonaktif (WA_ENABLED=0 / tanpa API key) — skip")
+        return False
     waha_url = os.getenv("WAHA_URL", "http://localhost:3000").rstrip("/")
     waha_key = os.getenv("WAHA_API_KEY", "").strip()
-
-    if not waha_key:
-        logger.info("WAHA not configured — skipping WA notification")
-        return False
     if not no_hp:
         logger.info("No phone number — skipping WA notification")
         return False
@@ -428,9 +459,28 @@ def visitor_checkout(visitor_id: int, data: dict = Body(None)):
 
 # ── Admin ────────────────────────────────────────────────────
 def require_admin(x_token: str = Header(None)):
-    if x_token != ADMIN_TOKEN:
-        raise HTTPException(401, "Token admin tidak valid")
+    if not _session_valid(x_token):
+        raise HTTPException(401, "Token admin tidak valid atau kedaluwarsa")
     return True
+
+
+@app.post("/api/admin/login")
+def admin_login(data: dict):
+    """Login admin — tukar PIN dengan session token (12 jam). Rate-limited 30/60s per IP."""
+    pin = (data.get("pin") or "").strip()
+    if not pin:
+        raise HTTPException(400, "PIN wajib diisi")
+    if pin != ADMIN_TOKEN:
+        raise HTTPException(401, "PIN salah")
+    token = _issue_session()
+    return {"status": "success", "token": token, "expires_in": SESSION_TTL_SECONDS}
+
+
+@app.post("/api/admin/logout")
+def admin_logout(x_token: str = Header(None)):
+    if x_token:
+        _admin_sessions.pop(x_token, None)
+    return {"status": "success"}
 
 
 @app.delete("/api/admin/visitors/{visitor_id}")
@@ -461,6 +511,12 @@ def update_visitor(visitor_id: int, data: dict, x_token: str = Header(None)):
                 raise HTTPException(400, f"Field '{key}' tidak boleh kosong")
             if len(val) > 200:
                 raise HTTPException(400, f"Field '{key}' maksimal 200 karakter")
+            if key == "tanggal":
+                try:
+                    if datetime.strptime(val, "%Y-%m-%d").date() > (datetime.now() + timedelta(days=1)).date():
+                        raise HTTPException(400, "Tanggal tidak boleh lebih dari besok")
+                except ValueError:
+                    raise HTTPException(400, "Format tanggal tidak valid (YYYY-MM-DD)")
             updates[key] = val
 
     if not updates:
@@ -634,13 +690,20 @@ def admin_export(x_token: str = Header(None)):
     ).fetchall()
     conn.close()
 
+    def _csv_safe(val):
+        """Cegah formula injection di Excel/LibreOffice (CSV Injection)."""
+        s = str(val)
+        if s.startswith(("=", "+", "-", "@", "\t", "\r")):
+            return "'" + s
+        return s
+
     output = io.StringIO()
     writer = csv.writer(output)
     writer.writerow(["ID", "Nama", "Institusi", "Kategori", "Tujuan", "No HP", "Tanggal", "Jam Masuk", "Jam Keluar", "Created"])
     for r in rows:
         writer.writerow([
-            r["id"], r["nama"], r["institusi"], r["kategori"] or "Lainnya", r["tujuan"],
-            r["no_hp"], r["tanggal"], r["jam_masuk"], r["jam_keluar"] or "",
+            r["id"], _csv_safe(r["nama"]), _csv_safe(r["institusi"]), _csv_safe(r["kategori"] or "Lainnya"), _csv_safe(r["tujuan"]),
+            _csv_safe(r["no_hp"]), r["tanggal"], r["jam_masuk"], r["jam_keluar"] or "",
             r["created_at"],
         ])
 
@@ -676,6 +739,8 @@ def create_category(data: dict, x_token: str = Header(None)):
     nama = data.get("nama", "").strip()
     if not nama:
         raise HTTPException(400, "Nama kategori wajib diisi")
+    if len(nama) > 100:
+        raise HTTPException(400, "Nama kategori maksimal 100 karakter")
     conn = get_db()
     try:
         conn.execute("INSERT INTO categories (nama) VALUES (?)", [nama])
@@ -694,6 +759,8 @@ def update_category(cat_id: int, data: dict, x_token: str = Header(None)):
     nama = data.get("nama", "").strip()
     if not nama:
         raise HTTPException(400, "Nama kategori wajib diisi")
+    if len(nama) > 100:
+        raise HTTPException(400, "Nama kategori maksimal 100 karakter")
     conn = get_db()
     conn.execute("UPDATE categories SET nama = ? WHERE id = ?", [nama, cat_id])
     conn.commit()
@@ -728,6 +795,9 @@ def delete_category(cat_id: int, x_token: str = Header(None)):
 def wa_send_to_visitor(visitor_id: int, data: dict, x_token: str = Header(None)):
     """Kirim pesan WhatsApp ke pengunjung — admin only."""
     require_admin(x_token)
+
+    if not _wa_enabled():
+        raise HTTPException(503, "Gateway WhatsApp nonaktif (WA_ENABLED=0). Hubungi admin sistem.")
 
     msg = (data.get("message") or "").strip()
     if not msg:

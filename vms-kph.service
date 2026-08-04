@@ -6,9 +6,10 @@ After=network.target
 Type=simple
 User=ubuntu
 WorkingDirectory=/home/ubuntu/vms-kph
-Environment="VMS_ADMIN_PASS=kphsintang2026"
-Environment="VMS_BASE_URL=http://43.129.43.71:8002"
-ExecStart=/home/ubuntu/vms-kph/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8002
+# Kredensial via EnvironmentFile (bukan inline) — jangan taruh secret di unit
+EnvironmentFile=/home/ubuntu/vms-kph/.env
+Environment="PYTHONPATH=/home/ubuntu/vms-kph/backend"
+ExecStart=/home/ubuntu/vms-kph/.venv/bin/uvicorn backend.main:app --host 127.0.0.1 --port 8002 --log-level warning
 Restart=always
 RestartSec=3
 

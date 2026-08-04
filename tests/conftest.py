@@ -85,18 +85,21 @@ def test_db():
 
 @pytest.fixture
 def client(test_db):
-    """Return FastAPI TestClient with temp-file DB."""
+    """Return FastAPI TestClient with temp-file DB.
+    Context manager agar lifespan startup (init_db) ikut berjalan — setia ke produksi.
+    init_db idempotent; categories seed check COUNT(*) > 0 sebelum insert."""
     from fastapi.testclient import TestClient
-    # TestClient fires the on_event("startup") which calls init_db() again —
-    # that's fine because CREATE TABLE IF NOT EXISTS is idempotent and
-    # categories seed checks COUNT(*) > 0 before inserting.
-    return TestClient(app)
+    with TestClient(app) as c:
+        yield c
 
 
 @pytest.fixture
-def admin_headers():
-    """Valid x-token for admin endpoints."""
-    return {"x-token": "test123"}
+def admin_headers(client):
+    """Valid session token for admin endpoints (login dengan PIN → token)."""
+    resp = client.post("/api/admin/login", json={"pin": "test123"})
+    assert resp.status_code == 200, resp.text
+    token = resp.json()["token"]
+    return {"x-token": token}
 
 
 @pytest.fixture
