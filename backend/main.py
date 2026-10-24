@@ -6,7 +6,17 @@ from fastapi import FastAPI, HTTPException, Query, Header, Request, Body
 from fastapi.responses import Response, FileResponse
 from fastapi.middleware.cors import CORSMiddleware
 from datetime import datetime, timedelta
-from database import get_db, init_db
+
+# ── Database backend: MySQL (1Panel) with SQLite fallback ─────────────
+# pymysql must be installed. If unavailable, fall back to sqlite3.
+try:
+    import pymysql  # noqa: F401
+    from database_mysql import get_db, init_db
+    print("VMS: Using MySQL backend")
+except Exception:
+    from database import get_db, init_db
+    print("VMS: Using SQLite backend")
+
 import qrcode
 import io
 import os
@@ -17,6 +27,7 @@ import urllib.request
 import urllib.parse
 import threading
 import sqlite3
+import pymysql
 import json
 import secrets
 from collections import defaultdict
@@ -746,7 +757,7 @@ def create_category(data: dict, x_token: str = Header(None)):
         conn.execute("INSERT INTO categories (nama) VALUES (?)", [nama])
         conn.commit()
         cat_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
-    except sqlite3.IntegrityError:
+    except (sqlite3.IntegrityError, pymysql.IntegrityError):
         conn.close()
         raise HTTPException(409, f"Kategori '{nama}' sudah ada")
     conn.close()

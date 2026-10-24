@@ -47,3 +47,4 @@ qr_output/
 *.lock
 *.bak-*
 vms.db
+*.bak-*
