@@ -35,7 +35,7 @@ import sqlite3
 import pymysql
 import json
 import secrets
-from collections import defaultdict
+from collections import defaultdict, deque
 import time
 from contextlib import asynccontextmanager
 
@@ -156,6 +156,10 @@ ADMIN_TOKEN = os.getenv("VMS_ADMIN_PIN", "123456")
 
 SESSION_TTL_SECONDS = 12 * 3600  # 12 jam
 _admin_sessions: dict[str, float] = {}  # token -> expiry timestamp
+# Kunci global login (2026-10-24): >= LOGIN_FAIL_MAX PIN salah dlm LOGIN_FAIL_WINDOW detik → 429
+LOGIN_FAIL_MAX = int(os.getenv("VMS_LOGIN_FAIL_MAX", "20"))
+LOGIN_FAIL_WINDOW = 15 * 60
+_login_failures: deque[float] = deque()
 
 
 def _issue_session() -> str:
@@ -442,7 +446,11 @@ def visitor_active():
         [cutoff],
     ).fetchall()
     conn.close()
-    return {"data": [dict(r) for r in rows]}
+    # Privasi (ASVS V8 / UU PDP, 2026-10-24): endpoint publik → nama disamarkan
+    # ("Suwarno Adi" → "Suw*** A***"); instansi tetap tampil agar tamu mengenali dirinya.
+    def _mask(n: str) -> str:
+        return " ".join((w[:3] if len(w) > 3 else w[:1]) + "***" for w in (n or "").split())
+    return {"data": [{**dict(r), "nama": _mask(r["nama"])} for r in rows]}
 
 
 @app.put("/api/visitor/{visitor_id}/checkout")
@@ -504,7 +512,16 @@ def admin_login(data: dict):
     pin = (data.get("pin") or "").strip()
     if not pin:
         raise HTTPException(400, "PIN wajib diisi")
-    if pin != ADMIN_TOKEN:
+    # Hardening ASVS 2026-10-24: kunci global anti brute-force terdistribusi
+    # (rate limit per-IP saja bisa diakali banyak IP; PIN 6 digit = 1 juta kombinasi)
+    now_ts = time.time()
+    while _login_failures and now_ts - _login_failures[0] > LOGIN_FAIL_WINDOW:
+        _login_failures.popleft()
+    if len(_login_failures) >= LOGIN_FAIL_MAX:
+        raise HTTPException(429, "Terlalu banyak percobaan PIN salah. Login dikunci sementara, coba lagi 15 menit lagi.")
+    if not secrets.compare_digest(pin.encode(), ADMIN_TOKEN.encode()):
+        _login_failures.append(now_ts)
+        logger.warning(f"Login admin GAGAL ({len(_login_failures)}/{LOGIN_FAIL_MAX} dlm 15 mnt)")
         raise HTTPException(401, "PIN salah")
     token = _issue_session()
     return {"status": "success", "token": token, "expires_in": SESSION_TTL_SECONDS}

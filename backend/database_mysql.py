@@ -2,8 +2,10 @@
 VMS KPH Sintang Timur — Database MySQL (1Panel MySQL 8.4)
 Drop-in replacement for database.py — main.py keeps using conn.execute() style.
 """
-import pymysql
+import datetime as _dt
 import os
+
+import pymysql
 
 # ── MySQL connection config ──────────────────────────────────────────
 MYSQL_HOST = os.environ.get("VMS_MYSQL_HOST", "127.0.0.1")
@@ -13,6 +15,20 @@ MYSQL_PASSWORD = os.environ.get("VMS_MYSQL_PASSWORD", "vms_kph_p4ssw0rd")
 MYSQL_DATABASE = os.environ.get("VMS_MYSQL_DATABASE", "vms_kph")
 
 DEFAULT_CATEGORIES = ["Koordinasi", "Monitoring", "Pelatihan", "Audensi", "Lainnya"]
+
+
+def _norm(v):
+    """Samakan tipe MySQL dgn format string era SQLite (FIX 2026-10-24).
+    PyMySQL mengembalikan kolom TIME sbg timedelta → JSON jadi detik (mis. 36060.0)
+    dan tampil salah di UI; DATE/DATETIME dikembalikan sbg string ISO seperti dulu."""
+    if isinstance(v, _dt.timedelta):
+        s = int(v.total_seconds())
+        return f"{s // 3600:02d}:{(s % 3600) // 60:02d}"
+    if isinstance(v, _dt.datetime):
+        return v.strftime("%Y-%m-%d %H:%M:%S")
+    if isinstance(v, _dt.date):
+        return v.isoformat()
+    return v
 
 
 class CursorRow:
@@ -26,7 +42,7 @@ class CursorRow:
     __slots__ = ("_data", "_keys")
 
     def __init__(self, data: tuple, keys: tuple):
-        self._data = data
+        self._data = tuple(_norm(v) for v in data)
         self._keys = keys
 
     def __getitem__(self, key):
