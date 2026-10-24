@@ -9,7 +9,12 @@ from datetime import datetime, timedelta
 
 # ── Database backend: MySQL (1Panel) with SQLite fallback ─────────────
 # pymysql must be installed. If unavailable, fall back to sqlite3.
+# GUARD (2026-10-24): TESTING=1 / VMS_DB_BACKEND=sqlite WAJIB SQLite — pytest pernah
+# menulis 12 baris uji ke MySQL PRODUKSI karena backend dipilih tanpa melihat flag ini.
+import os as _os
 try:
+    if _os.environ.get("TESTING") == "1" or _os.environ.get("VMS_DB_BACKEND", "").lower() == "sqlite":
+        raise ImportError("mode test/sqlite — MySQL produksi tidak boleh dipakai")
     import pymysql  # noqa: F401
     from database_mysql import get_db, init_db
     print("VMS: Using MySQL backend")
@@ -348,7 +353,7 @@ def submit_visitor(data: dict):
         [data["nama"].strip(), data["institusi"].strip(), tanggal]
     ).fetchone()[0]
 
-    conn.execute(
+    cur = conn.execute(
         """INSERT INTO visitors (nama, institusi, tujuan, no_hp, tanggal, jam_masuk, kategori)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
         [
@@ -361,8 +366,9 @@ def submit_visitor(data: dict):
             kategori,
         ],
     )
+    # Portabel SQLite & MySQL (last_insert_rowid() hanya ada di SQLite → 500 sejak migrasi MySQL 2026-10-04)
+    visitor_id = cur.lastrowid
     conn.commit()
-    visitor_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
     conn.close()
 
     # Kirim notif Telegram (async, non-blocking)
@@ -614,15 +620,16 @@ def admin_chart(r: str = Query("daily", alias="range"), x_token: str = Header(No
 
     if r == "daily":
         today = now.strftime("%Y-%m-%d")
-        # Group by hour
+        # Group by hour — portabel SQLite & MySQL (fix 2026-10-24: `||` = OR di MySQL +
+        # ONLY_FULL_GROUP_BY error 1055 → grafik admin 500 sejak migrasi MySQL)
         rows = conn.execute("""
-            SELECT jam_masuk, COUNT(*) as cnt FROM visitors
+            SELECT SUBSTR(jam_masuk, 1, 2) AS jam, COUNT(*) AS cnt FROM visitors
             WHERE tanggal = ?
-            GROUP BY substr(jam_masuk, 1, 2) || ':00'
-            ORDER BY jam_masuk
+            GROUP BY SUBSTR(jam_masuk, 1, 2)
+            ORDER BY jam
         """, [today]).fetchall()
         labels = [f"{h:02d}:00" for h in range(7, 19)]  # 07:00 - 18:00
-        data_map = {row["jam_masuk"][:2] + ":00": row["cnt"] for row in rows}
+        data_map = {str(row["jam"]) + ":00": row["cnt"] for row in rows}
         values = [data_map.get(l, 0) for l in labels]
 
     elif r == "weekly":
@@ -631,7 +638,8 @@ def admin_chart(r: str = Query("daily", alias="range"), x_token: str = Header(No
         values = []
         for i in range(6, -1, -1):
             d = (now - timedelta(days=i)).strftime("%Y-%m-%d")
-            day_name = ["Min", "Sen", "Sel", "Rab", "Kam", "Jum", "Sab"][(now - timedelta(days=i)).weekday()]
+            # weekday(): 0=Senin … 6=Minggu (fix 2026-10-24: list lama mulai "Min" → label bergeser 1 hari)
+            day_name = ["Sen", "Sel", "Rab", "Kam", "Jum", "Sab", "Min"][(now - timedelta(days=i)).weekday()]
             cnt = conn.execute("SELECT COUNT(*) FROM visitors WHERE tanggal = ?", [d]).fetchone()[0]
             days.append(f"{day_name}\n{d[5:]}")
             values.append(cnt)
@@ -754,9 +762,9 @@ def create_category(data: dict, x_token: str = Header(None)):
         raise HTTPException(400, "Nama kategori maksimal 100 karakter")
     conn = get_db()
     try:
-        conn.execute("INSERT INTO categories (nama) VALUES (?)", [nama])
+        cur = conn.execute("INSERT INTO categories (nama) VALUES (?)", [nama])
+        cat_id = cur.lastrowid  # portabel SQLite & MySQL (fix 2026-10-24)
         conn.commit()
-        cat_id = conn.execute("SELECT last_insert_rowid()").fetchone()[0]
     except (sqlite3.IntegrityError, pymysql.IntegrityError):
         conn.close()
         raise HTTPException(409, f"Kategori '{nama}' sudah ada")
