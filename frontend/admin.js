@@ -21,7 +21,7 @@ function showRateToast(seconds) {
     const res = await _origFetch(...args);
     if (res.status === 401) {
       const url = String(args[0] || '');
-      if (url.includes('/api/admin/') && !url.includes('/login') && !url.includes('/logout')) {
+      if (url.includes('/api/admin/') && !url.includes('/login') && !url.includes('/logout') && !url.includes('/sso')) {
         localStorage.removeItem(TOKEN_KEY);
         // Tampilkan pesan sesi berakhir tanpa infinite reload
         sessionStorage.setItem('vms_session_expired', '1');
@@ -43,11 +43,29 @@ function setToken(t) {
   localStorage.setItem(TOKEN_KEY, t);
 }
 
-// Check if already logged in
-(function() {
+// Check if already logged in; jika belum → coba SSO Zitadel (2026-10-24), PIN = cadangan
+const SSO_KEY = 'vms_admin_sso';
+(async function() {
   if (getToken()) {
     showDashboard();
+    return;
   }
+  try {
+    const res = await fetch(API + '/api/admin/sso', { credentials: 'same-origin' });
+    if (res.ok) {
+      const d = await res.json();
+      if (d.token) {
+        setToken(d.token);
+        localStorage.setItem(SSO_KEY, d.email || '1');
+        showDashboard();
+        return;
+      }
+    } else if (res.status === 403) {
+      const el = document.getElementById('login-error');
+      el.textContent = 'Akun SSO Anda tidak terdaftar sebagai admin VMS';
+      el.style.display = 'block';
+    }
+  } catch (e) { /* SSO tidak tersedia → form PIN */ }
 })();
 
 document.getElementById('btn-login').addEventListener('click', async () => {
@@ -91,6 +109,11 @@ function logout() {
     fetch(API + '/api/admin/logout', { method: 'POST', headers: { 'X-Token': token } }).catch(() => {});
   }
   localStorage.removeItem(TOKEN_KEY);
+  if (localStorage.getItem(SSO_KEY)) {
+    localStorage.removeItem(SSO_KEY);
+    location.href = '/oauth2/sign_out?rd=' + encodeURIComponent('/');
+    return;
+  }
   location.reload();
 }
 

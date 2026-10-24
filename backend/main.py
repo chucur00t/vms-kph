@@ -527,6 +527,25 @@ def admin_login(data: dict):
     return {"status": "success", "token": token, "expires_in": SESSION_TTL_SECONDS}
 
 
+@app.get("/api/admin/sso")
+def admin_sso(x_auth_request_email: str = Header(None, alias="X-Auth-Request-Email")):
+    """Login admin via SSO Zitadel (2026-10-24).
+    Header X-Auth-Request-Email HANYA dipercaya krn: backend bind 127.0.0.1, dan nginx
+    (lokasi /api/admin/ di balik auth_request oauth2-proxy-tapak) MENIMPA header ini
+    dari hasil auth_request; lokasi /api/ lain mengosongkannya (anti-spoof)."""
+    email = (x_auth_request_email or "").strip().lower()
+    if os.getenv("VMS_SSO_ENABLED") != "1":
+        raise HTTPException(404, "SSO belum diaktifkan")
+    if not email:
+        raise HTTPException(401, "Sesi SSO tidak ditemukan")
+    allowed = {e.strip().lower() for e in os.getenv("VMS_SSO_ADMIN_EMAILS", "").split(",") if e.strip()}
+    if allowed and email not in allowed:
+        logger.warning(f"SSO ditolak (email tidak terdaftar admin VMS): {email}")
+        raise HTTPException(403, "Akun SSO ini bukan admin VMS")
+    logger.info(f"Login admin via SSO: {email}")
+    return {"status": "success", "token": _issue_session(), "expires_in": SESSION_TTL_SECONDS, "email": email}
+
+
 @app.post("/api/admin/logout")
 def admin_logout(x_token: str = Header(None)):
     if x_token:
