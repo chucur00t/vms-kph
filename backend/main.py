@@ -70,11 +70,32 @@ app = FastAPI(title="VMS KPH Sintang Timur", version="1.1.0", lifespan=lifespan)
 # ── Rate Limiter (in-memory sliding window) ──────────────────
 _ratelimit_store: dict[str, list[float]] = defaultdict(list)
 _ratelimit_counter = 0
-RATE_LIMITS = {
-    "/api/admin/": (30, 60),       # 30 req / 60s for admin endpoints
-    "/api/visitor": (30, 60),      # 30 req / 60s for visitor submission
-    "/api/visitor/": (30, 60),     # checkout + active + total + today
-}
+# FIX 2026-10-24 (audit): versi lama (1) satu bucket per IP utk SEMUA endpoint, (2) prefix
+# "/api/visitor" menelan "/api/visitor/" (aturan checkout tak pernah dipakai), (3) default
+# 200/HARI, dan (4) uvicorn tanpa --proxy-headers → semua user = 127.0.0.1 = satu bucket global.
+# Akibat: 9 Okt 34/63 checkout ditolak 429. Kini: aturan (method, prefix) PALING SPESIFIK dulu,
+# bucket per (IP, aturan); IP asli via uvicorn --proxy-headers --forwarded-allow-ips 127.0.0.1.
+RATE_LIMITS = [
+    # (method|None, prefix, max_req, window_s, nama_bucket)
+    ("POST", "/api/admin/login", 10, 60, "admin-login"),   # anti brute-force PIN
+    ("POST", "/api/visitor", 20, 60, "checkin"),            # check-in tamu (exact path, lihat _match_rule)
+    (None, "/api/visitor/", 120, 60, "visitor-ops"),        # checkout + active + total + today
+    (None, "/api/admin/", 180, 60, "admin"),                 # dashboard admin (polling beberapa endpoint)
+]
+RATE_DEFAULT = (120, 60, "default")
+
+
+def _match_rule(method: str, path: str):
+    for m, prefix, max_req, window, name in RATE_LIMITS:
+        if m and m != method:
+            continue
+        if name == "checkin":
+            if path.rstrip("/") == "/api/visitor":
+                return max_req, window, name
+            continue
+        if path.startswith(prefix):
+            return max_req, window, name
+    return RATE_DEFAULT
 
 @app.middleware("http")
 async def rate_limit_middleware(request: Request, call_next):
@@ -85,15 +106,11 @@ async def rate_limit_middleware(request: Request, call_next):
     client_ip = request.client.host if request.client else "unknown"
     path = request.url.path
     
-    # Find matching rate limit
-    max_req, window = 200, 86400  # default: 200/day
-    for prefix, (m, w) in RATE_LIMITS.items():
-        if path.startswith(prefix):
-            max_req, window = m, w
-            break
-    
+    # Find matching rate limit (paling spesifik; bucket per IP + aturan)
+    max_req, window, rule = _match_rule(request.method, path)
+
     now = time.time()
-    bucket = _ratelimit_store[client_ip]
+    bucket = _ratelimit_store[f"{client_ip}|{rule}"]
     # Prune old entries
     cutoff = now - window
     while bucket and bucket[0] < cutoff:
