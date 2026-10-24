@@ -168,7 +168,7 @@ async function loadVisitors(tanggal) {
           <td><strong>${esc(v.nama)}</strong></td>
           <td>${esc(v.institusi)}</td>
           <td>${esc(v.no_hp)}</td>
-          <td><span class="kat-badge kat-${(v.kategori||'Lainnya').toLowerCase()}">${esc(v.kategori||'Lainnya')}</span></td>
+          <td><span class="kat-badge kat-${esc((v.kategori||'Lainnya').toLowerCase())}">${esc(v.kategori||'Lainnya')}</span></td>
           <td style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(v.tujuan)}">${esc(v.tujuan)}</td>
           <td>${v.jam_masuk}</td>
           <td>${v.jam_keluar || '-'}</td>
@@ -207,10 +207,8 @@ function exportCSV() {
 }
 
 function esc(s) {
-  if (!s) return '';
-  const d = document.createElement('div');
-  d.textContent = s;
-  return d.innerHTML;
+  if (s === null || s === undefined) return '';
+  return String(s).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
 }
 
 async function deleteVisitor(id, nama) {
@@ -273,7 +271,7 @@ function fillEditForm(v, id) {
 
   const sel = document.getElementById('edit-kategori');
   sel.innerHTML = _editCategoriesCache.map(c =>
-    `<option value="${c.nama}" ${c.nama === (v.kategori || '') ? 'selected' : ''}>${c.nama}</option>`
+    `<option value="${esc(c.nama)}" ${c.nama === (v.kategori || '') ? 'selected' : ''}>${esc(c.nama)}</option>`
   ).join('');
 }
 
