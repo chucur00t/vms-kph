@@ -192,11 +192,11 @@ async function loadVisitors(tanggal) {
           <td>${esc(v.institusi)}</td>
           <td>${esc(v.no_hp)}</td>
           <td><span class="kat-badge kat-${esc((v.kategori||'Lainnya').toLowerCase())}">${esc(v.kategori||'Lainnya')}</span></td>
-          <td style="max-width:140px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="${esc(v.tujuan)}">${esc(v.tujuan)}</td>
+          <td class="td-tujuan" title="${esc(v.tujuan)}">${esc(v.tujuan)}</td>
           <td>${v.jam_masuk}</td>
           <td>${v.jam_keluar || '-'}</td>
-          <td style="font-size:0.7rem;color:var(--text-light)">${(v.created_at || '').slice(0,16)}</td>
-          <td><button data-action="showEditModal" data-id="${v.id}" class="edit-btn">✏️ Edit</button><button data-action="openWaModal" data-id="${v.id}" data-nama="${esc(v.nama)}" data-nohp="${esc(v.no_hp)}" class="wa-btn">💬 WA</button><button data-action="deleteVisitor" data-id="${v.id}" data-nama="${esc(v.nama)}" style="background:#c62828;color:#fff;border:none;border-radius:6px;padding:3px 10px;font-size:0.7rem;font-weight:600;cursor:pointer;margin-left:4px">🗑️ Hapus</button></td>
+          <td class="td-created">${(v.created_at || '').slice(0,16)}</td>
+          <td><button data-action="showEditModal" data-id="${v.id}" class="edit-btn">✏️ Edit</button><button data-action="openWaModal" data-id="${v.id}" data-nama="${esc(v.nama)}" data-nohp="${esc(v.no_hp)}" class="wa-btn">💬 WA</button><button data-action="deleteVisitor" data-id="${v.id}" data-nama="${esc(v.nama)}" class="btn-delete">🗑️ Hapus</button></td>
         </tr>
       `).join('');
     }
@@ -545,10 +545,10 @@ async function loadCategories() {
     const list = document.getElementById('cat-list');
     if (!d.data) return;
     list.innerHTML = d.data.map(c => `
-      <span style="display:inline-flex;align-items:center;gap:4px;padding:4px 10px;background:#e8f5e9;border-radius:14px;font-size:0.78rem">
+      <span class="cat-chip">
         ${esc(c.nama)}
-        <span data-action="editCat" data-id="${c.id}" data-nama="${esc(c.nama)}" style="cursor:pointer;font-size:0.7rem;opacity:0.6">✏️</span>
-        <span data-action="delCat" data-id="${c.id}" data-nama="${esc(c.nama)}" style="cursor:pointer;font-size:0.7rem;opacity:0.6">🗑️</span>
+        <span data-action="editCat" data-id="${c.id}" data-nama="${esc(c.nama)}" class="cat-chip-action">✏️</span>
+        <span data-action="delCat" data-id="${c.id}" data-nama="${esc(c.nama)}" class="cat-chip-action">🗑️</span>
       </span>
     `).join('');
   } catch(e) { console.error(e); }

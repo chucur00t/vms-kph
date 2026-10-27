@@ -1,0 +1,428 @@
+/* TAPAK — external stylesheet (CSP style-src 'self' compliant) */
+:root {
+  --primary: #1B5E20;
+  --primary-light: #4CAF50;
+  --bg: #f5f5f0;
+  --card: #ffffff;
+  --text: #1a1208;
+  --text-mid: #5d4e37;
+  --text-light: #6b5a45;
+  --border: #8c7b5e;
+  --success: #2E7D32;
+  --danger: #c62828;
+  --radius: 14px;
+  --shadow: 0 2px 12px rgba(0,0,0,0.07);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 16px;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ── Container ── */
+.container {
+  width: 100%;
+  max-width: 420px;
+}
+
+/* ── Header ── */
+.header {
+  text-align: center;
+  padding: 20px 0 16px;
+}
+.header .logo {
+  width: 64px;
+  height: 64px;
+  background: var(--primary);
+  border-radius: 18px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  margin-bottom: 8px;
+  box-shadow: 0 4px 12px rgba(27,94,32,0.3);
+}
+.header h1 {
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: -0.3px;
+}
+.header p {
+  font-size: 0.78rem;
+  color: var(--text-light);
+  margin-top: 2px;
+}
+
+/* ── Card ── */
+.card {
+  background: var(--card);
+  border-radius: var(--radius);
+  padding: 20px 18px;
+  box-shadow: var(--shadow);
+  margin-bottom: 14px;
+}
+
+/* ── Form ── */
+.form-group {
+  margin-bottom: 14px;
+}
+.form-group label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--text-mid);
+  margin-bottom: 4px;
+}
+.form-group label .req {
+  color: var(--danger);
+}
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid var(--border);
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-family: inherit;
+  color: var(--text);
+  background: #fafaf7;
+  transition: border 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  outline: none;
+  border-color: var(--primary-light);
+  box-shadow: 0 0 0 3px rgba(76,175,80,0.12);
+  background: #fff;
+}
+.form-group textarea {
+  min-height: 80px;
+  resize: vertical;
+}
+
+/* ── Row ── */
+.form-row {
+  display: flex;
+  gap: 10px;
+}
+.form-row .form-group {
+  flex: 1;
+}
+
+/* ── Info badges ── */
+.info-row {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.info-badge {
+  flex: 1;
+  background: #e8f5e9;
+  border-radius: 10px;
+  padding: 10px 8px;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--primary);
+}
+.info-badge .val {
+  display: block;
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* ── Button ── */
+.btn-submit {
+  width: 100%;
+  padding: 14px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 12px;
+  font-size: 1rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.2s, transform 0.1s;
+  letter-spacing: 0.2px;
+}
+.btn-submit:active {
+  background: #14521a;
+  transform: scale(0.98);
+}
+.btn-submit:disabled {
+  background: #c8e6c9;
+  color: #2e5e32;
+  cursor: not-allowed;
+}
+
+/* ── Footer ── */
+.footer {
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--text-light);
+  padding: 10px 0 20px;
+}
+
+/* ── Success Banner ── */
+.success-overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+.success-overlay.show {
+  display: flex;
+}
+.success-card {
+  background: #fff;
+  border-radius: 20px;
+  padding: 32px 24px;
+  text-align: center;
+  max-width: 340px;
+  width: 100%;
+  box-shadow: 0 8px 30px rgba(0,0,0,0.15);
+}
+.success-card .icon {
+  font-size: 56px;
+  margin-bottom: 12px;
+}
+.success-card h2 {
+  font-size: 1.2rem;
+  color: var(--success);
+  margin-bottom: 6px;
+}
+.success-card p {
+  font-size: 0.85rem;
+  color: var(--text-mid);
+  margin-bottom: 16px;
+}
+.success-card .btn-close {
+  padding: 10px 28px;
+  background: var(--primary);
+  color: #fff;
+  border: none;
+  border-radius: 10px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* ── QR Floating Button ── */
+.qr-float {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  width: 50px;
+  height: 50px;
+  background: var(--primary);
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0,0,0,0.2);
+  z-index: 50;
+  cursor: pointer;
+  font-size: 22px;
+  transition: transform 0.2s;
+}
+.qr-float:active {
+  transform: scale(0.9);
+}
+
+/* ── Loading spinner ── */
+.spinner {
+  display: inline-block;
+  width: 18px; height: 18px;
+  border: 2px solid rgba(255,255,255,0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.6s linear infinite;
+  vertical-align: middle;
+  margin-left: 6px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Toast ── */
+.toast {
+  position: fixed;
+  bottom: 80px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #333;
+  color: #fff;
+  padding: 10px 20px;
+  border-radius: 20px;
+  font-size: 0.82rem;
+  z-index: 200;
+  animation: fadeUp 0.3s ease;
+  white-space: nowrap;
+}
+.toast.error { background: var(--danger); }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px); }
+  to   { opacity: 1; transform: translateX(-50%) translateY(0); }
+}
+
+/* ── Ex-inline-style components (CSP refactor 2026-10-27) ── */
+.checkout-heading { margin-bottom: 10px; font-size: 0.95rem; color: var(--primary); }
+.checkout-sub { font-size: 0.75rem; color: var(--text-light); margin-bottom: 10px; }
+.checkout-search-input {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--border);
+  border-radius: 10px; font-size: 0.9rem; margin-bottom: 10px;
+}
+.checkout-list-box { max-height: 200px; overflow-y: auto; }
+.checkout-empty-msg { text-align: center; color: var(--text-light); font-size: 0.8rem; padding: 12px; }
+.checkout-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 8px; border-bottom: 1px solid var(--border);
+}
+.checkout-row-sub { font-size: 0.75rem; color: var(--text-light); }
+.btn-checkout {
+  padding: 10px 16px; background: #c62828; color: #fff; border: none;
+  border-radius: 8px; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+  white-space: nowrap; min-height: 44px;
+}
+
+/* ────────────────────────────────
+   TABLET (≥600px)
+   ──────────────────────────────── */
+@media (min-width: 600px) {
+  .container {
+    max-width: 560px;
+  }
+  .header {
+    padding: 24px 0 18px;
+  }
+  .header .logo {
+    width: 72px;
+    height: 72px;
+    font-size: 36px;
+  }
+  .header h1 {
+    font-size: 1.4rem;
+  }
+  .card {
+    padding: 24px 22px;
+  }
+  .info-badge {
+    font-size: 0.82rem;
+  }
+  .info-badge .val {
+    font-size: 1.15rem;
+  }
+}
+
+/* ────────────────────────────────
+   TABLET LANDSCAPE / DESKTOP (≥900px)
+   ──────────────────────────────── */
+@media (min-width: 900px) {
+  body {
+    padding: 24px 20px;
+  }
+  .container {
+    max-width: 880px;
+  }
+
+  /* Two-column grid */
+  .container {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    grid-template-rows: auto auto auto auto;
+    gap: 18px;
+    align-items: start;
+  }
+
+  /* Header spans full width */
+  .header {
+    grid-column: 1 / -1;
+    padding: 28px 0 10px;
+  }
+  .header .logo {
+    width: 80px;
+    height: 80px;
+    font-size: 40px;
+    border-radius: 22px;
+    margin-bottom: 10px;
+  }
+  .header h1 {
+    font-size: 1.5rem;
+  }
+  .header p {
+    font-size: 0.82rem;
+  }
+
+  /* Info badges — 4 kolom, full width */
+  .info-row {
+    grid-column: 1 / -1;
+    gap: 12px;
+  }
+  .info-badge {
+    font-size: 0.85rem;
+    padding: 14px 10px;
+  }
+  .info-badge .val {
+    font-size: 1.25rem;
+  }
+
+  /* Form card — left column, row 3-4 */
+  #form-card {
+    grid-column: 1;
+    grid-row: 3 / 5;
+    margin-bottom: 0;
+  }
+
+  /* Checkout card — right column, row 3 */
+  #checkout-card {
+    grid-column: 2;
+    grid-row: 3;
+    margin-bottom: 0;
+  }
+
+  /* Footer — full width */
+  .footer {
+    grid-column: 1 / -1;
+    padding: 12px 0 24px;
+    font-size: 0.82rem;
+  }
+
+  /* Form 2-column untuk nama & institusi */
+  #visitor-form {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 14px;
+  }
+  #visitor-form .form-group:has(#nama),
+  #visitor-form .form-group:has(#institusi) {
+    /* sudah di kolom 1 & 2 otomatis */
+  }
+  /* Field full-width */
+  #visitor-form .form-group:has(#kategori),
+  #visitor-form .form-group:has(#tujuan),
+  #visitor-form .form-group:has(#no_hp),
+  #visitor-form .form-row,
+  #visitor-form .btn-submit {
+    grid-column: 1 / -1;
+  }
+
+  .btn-submit {
+    font-size: 1.05rem;
+    padding: 15px;
+  }
+}

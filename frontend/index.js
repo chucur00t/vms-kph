@@ -138,18 +138,18 @@ function searchCheckout() {
 
   if (filtered.length === 0) {
     list.innerHTML = q
-      ? '<p style="text-align:center;color:var(--text-light);font-size:0.8rem;padding:12px">Tidak ada tamu dengan nama tersebut</p>'
-      : '<p style="text-align:center;color:var(--text-light);font-size:0.8rem;padding:12px">Semua tamu sudah check-out ✅</p>';
+      ? '<p class="checkout-empty-msg">Tidak ada tamu dengan nama tersebut</p>'
+      : '<p class="checkout-empty-msg">Semua tamu sudah check-out ✅</p>';
     return;
   }
 
   list.innerHTML = filtered.map(v => `
-    <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 8px;border-bottom:1px solid var(--border)">
+    <div class="checkout-row">
       <div>
         <strong>${esc(v.nama)}</strong>
-        <div style="font-size:0.75rem;color:var(--text-light)">${esc(v.institusi)} · ${v.tanggal?.slice(5) || ''} · Masuk ${v.jam_masuk}</div>
+        <div class="checkout-row-sub">${esc(v.institusi)} · ${v.tanggal?.slice(5) || ''} · Masuk ${v.jam_masuk}</div>
       </div>
-      <button data-action="doCheckout" data-id="${v.id}" data-nama="${esc(v.nama)}" style="padding:10px 16px;background:#c62828;color:#fff;border:none;border-radius:8px;font-size:0.85rem;font-weight:600;cursor:pointer;white-space:nowrap;min-height:44px">Saya Pulang</button>
+      <button data-action="doCheckout" data-id="${v.id}" data-nama="${esc(v.nama)}" class="btn-checkout">Saya Pulang</button>
     </div>
   `).join('');
 }
